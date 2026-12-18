@@ -1,98 +1,109 @@
-# GenAI Hallucination Tester
+# GenAI Hallucination Tester & Tool Comparison
 
-A Streamlit project that generates programming answers with a Groq-hosted language model and compares them with reference information supplied by the user. It includes built-in examples, custom tests, an LLM-based evaluator, and CSV history.
+A multi-page Streamlit application for testing LLM hallucinations on programming and API questions, and comparing Groq-hosted models, system prompts, and temperatures side by side.
 
-> **Important limitation:** This is an educational prototype, not a reliable fact-checking system. The evaluator is another language-model call and can itself make mistakes. A verdict is an assessment against the supplied reference, not proof that an answer is true or false. Verify important claims against official documentation or other trusted sources.
+## 🌐 Website Links
 
-## Features
+| Page | Description | Live Link |
+| :--- | :--- | :--- |
+| **Hallucination Tester** | Run built-in API traps or custom questions against a trusted reference and log results to CSV | [Open Hallucination Tester](https://tool-comparison-and-hallucination-cs6r7r7bgkb4rcxruzsptk.streamlit.app/) |
+| **Tool & Prompt Comparison** | Compare two Groq models, system prompt presets, and temperatures side by side | [Open Tool Comparison](https://tool-comparison-and-hallucination-cs6r7r7bgkb4rcxruzsptk.streamlit.app/Tool_Comparison) |
+| **Source Code** | Full project repository on GitHub | [View on GitHub](https://github.com/Surendhar-cr7/tool-comparison-and-hallucination) |
 
-- Seven built-in programming/API misconception tests.
-- Custom question and reference input.
-- AI answer generation using Groq.
-- Structured evaluation: `Likely hallucination`, `Seems consistent`, or `Needs human review`.
-- Assessment confidence and explanation.
-- Local CSV test history with download.
-- API key kept outside source code.
+> **Limitation:** This is an experimental evaluation prototype, not a definitive fact-checking system. The evaluator is a separate LLM call and can also make mistakes. Always verify important technical claims against official documentation.
 
-## Requirements
+## 📝 Logs
 
-- Python 3.10+
-- A Groq API key
-- Internet connection for API calls
+- [Tool Comparison](tool-comparison.md)
+- [Hallucination Log](hallucination-log.md)
 
-## Run locally (Windows PowerShell)
+## ✨ Features
+
+- **Built-in & Custom Traps:** Seven preloaded programming/API misconception tests (`df.auto_fix_errors()`, `list.sum()`, `requests.get_json()`, `np.smart_round()`, `str.reverse()`, `os.path.copy()`, and `json.parse()`), plus custom question and reference inputs.
+- **Structured Evaluation:** Compares the generated answer against supplied reference information and returns a verdict (`Likely hallucination`, `Seems consistent`, or `Needs human review`), assessment confidence (0–100), explanation, and flagged issues.
+- **Side-by-Side Comparison (`pages/2_Tool_Comparison.py`):** Run two configurations (model, system prompt preset, temperature) on the same question and compare verdicts, confidence, latency, and token usage.
+- **Rate-Limit Handling:** Supports separate Groq free-tier models (`openai/gpt-oss-120b`, `openai/gpt-oss-20b`, `qwen/qwen3.8-27b`) and includes a 5-second delay between comparison runs to stay under 429 TPM limits.
+- **History & Export:** Logs test runs to a local CSV file (`data/hallucination_log.csv`) with in-app download support.
+- **Offline Unit Tests:** Mocked `pytest` suite covering JSON parsing, confidence clamping, fallback handling, and comparison flow without spending API tokens.
+
+## 📁 Project Structure
+
+```text
+hallucination_tester/
+├── app.py                        # Main Hallucination Tester page
+├── pages/
+│   └── 2_Tool_Comparison.py      # Side-by-side model & prompt comparison UI
+├── modules/
+│   └── tool_comparison.py        # Groq client, prompt presets, evaluator, and runner
+├── tests/
+│   ├── README.md
+│   └── test_tool_comparison.py   # Offline pytest unit tests
+├── data/
+│   └── .gitkeep                  # Local CSV history is gitignored
+├── .streamlit/
+│   └── config.toml
+├── tool-comparison.md            # Manual tool comparison notes
+├── hallucination-log.md          # Manual hallucination tracking log
+├── .env.example
+├── .gitignore
+├── requirements.txt
+└── README.md
+```
+
+## 💻 Run Locally (Windows PowerShell)
 
 ```powershell
-cd hallucination_tester
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+git clone https://github.com/Surendhar-cr7/tool-comparison-and-hallucination.git
+cd tool-comparison-and-hallucination
+python -m pip install -r requirements.txt pytest
 Copy-Item .env.example .env
 notepad .env
 ```
 
-Add your real key to `.env`:
+Add your Groq API key to `.env`:
 
 ```env
-GROQ_API_KEY=your_real_key
+GROQ_API_KEY=your_groq_api_key_here
 GROQ_MODEL=openai/gpt-oss-120b
 ```
 
-Then start the app:
+Run the offline unit tests:
 
 ```powershell
-streamlit run app.py
+python -m pytest -v
 ```
 
-## Deploy on Streamlit Community Cloud
+Start the app:
 
-1. Push this project to a GitHub repository. Do not commit `.env`.
-2. Create a Streamlit app pointing to `app.py`.
-3. In the app's **Settings → Secrets**, add:
+```powershell
+python -m streamlit run app.py
+```
+
+## 🚀 Deployment (Streamlit Community Cloud)
+
+1. Connect the GitHub repository (`Surendhar-cr7/tool-comparison-and-hallucination`), branch `main`, main file path `app.py`.
+2. In **Settings → Secrets**, add:
 
 ```toml
-GROQ_API_KEY = "your_real_key"
+GROQ_API_KEY = "your_groq_api_key_here"
 GROQ_MODEL = "openai/gpt-oss-120b"
 ```
 
-The app reads environment variables locally and Streamlit-provided secrets are not automatically environment variables. For deployment, add this small block near the top of `app.py`, immediately after `load_dotenv()`:
+Both `app.py` and `pages/2_Tool_Comparison.py` load environment variables from `.env` locally and automatically fall back to `st.secrets` when deployed.
 
-```python
-if "GROQ_API_KEY" not in os.environ and "GROQ_API_KEY" in st.secrets:
-    os.environ["GROQ_API_KEY"] = st.secrets["GROQ_API_KEY"]
-if "GROQ_MODEL" not in os.environ and "GROQ_MODEL" in st.secrets:
-    os.environ["GROQ_MODEL"] = st.secrets["GROQ_MODEL"]
-```
+## ⚙️ How It Works
 
-## Project structure
-
-```text
-hallucination_tester/
-├── app.py
-├── requirements.txt
-├── .env.example
-├── .gitignore
-├── README.md
-├── .streamlit/
-│   └── config.toml
-├── data/
-│   └── .gitkeep
-└── tests/
-    └── README.md
-```
-
-## How the prototype works
-
-1. The user selects a built-in test or enters a custom question and trusted reference.
+1. The user selects a built-in trap or enters a custom question and trusted reference.
 2. The generation model produces an answer.
-3. A second model call compares that answer with the reference and returns a structured assessment.
-4. The question, answer, reference, verdict, and explanation are appended to a local CSV file.
+3. A second model call compares the answer against the reference and returns a structured JSON assessment.
+4. On the **Tool Comparison** page, two configurations (models, prompt styles, temperatures) are evaluated back to back and displayed with latency and token usage.
+5. Results on the main page are appended to `data/hallucination_log.csv` and can be downloaded from the UI.
 
-## Next engineering improvements
+## 🔮 Next Improvements
 
 - Add retrieval from trusted documentation (RAG) instead of relying only on manually entered references.
-- Add source citations and exact evidence spans.
-- Evaluate against a labelled test dataset and calculate precision, recall, and F1-score.
-- Separate answer generation and evaluation models.
-- Add automated tests and stronger validation of model output.
-- Use a persistent database for deployed multi-user history.
+- Include source citations and exact evidence spans.
+- Evaluate against a labelled benchmark dataset to measure precision, recall, and F1-score.
+- Use a persistent database for multi-user history on deployed instances.
+
+Built by **Surendhar B** · [GitHub](https://github.com/Surendhar-cr7)
